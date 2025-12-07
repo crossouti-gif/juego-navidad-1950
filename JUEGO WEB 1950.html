@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>1950 COLECCIÓN INVIERNO</title>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #8b0000;
+    font-family: 'Press Start 2P', monospace;
+    color: #fff;
+    background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><rect width="40" height="40" fill="%238b0000"/><circle cx="10" cy="10" r="3" fill="%23ffffff"/><circle cx="30" cy="30" r="3" fill="%23ffffff"/></svg>');
+  }
+  #gameBox {
+    text-align: center;
+  }
+  canvas {
+    image-rendering: pixelated;
+    background: #0a4; /* verde cancha */
+    border: 4px solid #fff;
+    display: block;
+    margin: auto;
+  }
+  #btnShoot {
+    margin-top: 12px;
+    padding: 12px 20px;
+    font-size: 18px;
+    cursor: pointer;
+    background: #fff;
+    color: #000;
+    border: none;
+  }
+  #msgBox {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.7);
+    display: none;
+    justify-content: center;
+    align-items: center;
+  }
+  #msgInner {
+    background: #fff;
+    color: #000;
+    padding: 20px;
+    width: 300px;
+    border-radius: 10px;
+    text-align: center;
+    font-family: sans-serif;
+  }
+</style>
+</head>
+<body>
+<div id="gameBox">
+  <h2>1950 COLECCIÓN INVIERNO</h2>
+  <canvas id="game" width="420" height="500"></canvas>
+  <button id="btnShoot">Tirar</button>
+</div>
+
+<div id="msgBox">
+  <div id="msgInner">Mensaje</div>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = canvas.width;
+const H = canvas.height;
+
+// Portería
+const goal = {
+  x: 60,
+  y: 40,
+  w: 300,
+  h: 40
+};
+
+// Santa - portero
+const goalie = {
+  x: 160,
+  y: 80,
+  w: 60,
+  h: 60,
+  dir: 1,
+  speed: 7.5
+};
+
+// Pelota
+let ball = { x: W/2 - 10, y: H - 80, r: 10, moving: false };
+
+// Nieve
+let snow = Array.from({length: 80},()=>({x:Math.random()*W,y:Math.random()*H,sp:1+Math.random()*1.5}));
+
+function updateSnow(){
+  snow.forEach(s=>{
+    s.y+=s.sp;
+    if(s.y>H){ s.y=-5; s.x=Math.random()*W; }
+  });
+}
+function drawSnow(){
+  ctx.fillStyle = '#fff';
+  snow.forEach(s=> ctx.fillRect(s.x, s.y, 3, 3));
+}
+
+function drawField(){
+  ctx.fillStyle = '#1b5e20';
+  ctx.fillRect(0, H-120, W, 120);
+  ctx.fillStyle = 'rgba(255,255,255,0.25)';
+  ctx.font = '90px "Press Start 2P"';
+  ctx.fillText('1950', W/2 - 120, H - 40);
+}
+
+function drawGoal(){
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(goal.x, goal.y, goal.w, goal.h);
+}
+
+function drawSanta(){
+  let gx = goalie.x;
+  let gy = goalie.y;
+
+  // cuerpo
+  ctx.fillStyle = '#c62828';
+  ctx.fillRect(gx, gy, goalie.w, goalie.h);
+
+  // cinturón
+  ctx.fillStyle = '#111';
+  ctx.fillRect(gx, gy + goalie.h/2 - 3, goalie.w, 6);
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillRect(gx + goalie.w/2 - 5, gy + goalie.h/2 - 3, 10, 6);
+
+  // cara
+  ctx.fillStyle = '#ffd9b3';
+  ctx.fillRect(gx + 18, gy - 18, 28, 18);
+
+  // barba
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(gx + 18, gy - 2, 28, 10);
+
+  // gorro
+  ctx.fillStyle = '#c62828';
+  ctx.fillRect(gx + 18, gy - 28, 28, 10);
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(gx + 18, gy - 30, 28, 4);
+}
+
+function drawBall(){
+  ctx.fillStyle = '#fff';
+  ctx.beginPath();
+  ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI*2);
+  ctx.fill();
+}
+
+function moveGoalie(){
+  goalie.x += goalie.dir * goalie.speed;
+  if(goalie.x <= 0 || goalie.x + goalie.w >= W){
+    goalie.dir *= -1;
+  }
+}
+
+function moveBall(){
+  if(ball.moving){
+    ball.y -= 8;
+    if(ball.y < 0) resetBall();
+  }
+}
+
+function checkGoal(){
+  // colisión con portero
+  if(ball.y - ball.r <= goalie.y + goalie.h &&
+     ball.x >= goalie.x && ball.x <= goalie.x + goalie.w){
+    resetBall();
+    return;
+  }
+
+  // gol
+  if(ball.y - ball.r <= goal.y + goal.h){
+    showMessage("Felicidades, ganaste un 10% de descuento en tu próxima compra.<br>Feliz Navidad.<br><small>Válido del 10 de diciembre al 31 de diciembre 2025.</small>");
+    resetBall();
+  }
+}
+
+function resetBall(){
+  ball = { x: W/2 - 10, y: H - 80, r: 10, moving: false };
+}
+
+function showMessage(msg){
+  document.getElementById("msgInner").innerHTML = msg;
+  document.getElementById("msgBox").style.display = "flex";
+  setTimeout(()=>{
+    document.getElementById("msgBox").style.display = "none";
+  }, 3500);
+}
+
+function loop(){
+  ctx.clearRect(0,0,W,H);
+  drawField();
+  drawGoal();
+  drawSanta();
+  drawBall();
+  moveGoalie();
+  moveBall();
+  checkGoal();
+  updateSnow();
+  drawSnow();
+  requestAnimationFrame(loop);
+}
+
+loop();
+
+document.getElementById("btnShoot").onclick = ()=>{
+  if(!ball.moving) ball.moving = true;
+};
+</script>
+</body>
+</html>
